@@ -1,8 +1,12 @@
 package com.booknest.controller;
 
 import com.booknest.dto.CreateLoanRequest;
+import com.booknest.dto.RenewLoanResponse;
+import com.booknest.exception.ApiException;
 import com.booknest.model.Loan;
+import com.booknest.model.LoanRenewal;
 import com.booknest.service.LoanService;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -35,5 +39,20 @@ public class LoanController {
   @PostMapping("/{id}/pickup")
   public Map<String, Loan> pickUp(@PathVariable String id) {
     return Map.of("loan", loanService.pickUp(LoanService.positiveId(id, "id")));
+  }
+
+  @PostMapping("/{id}/renew")
+  public RenewLoanResponse renew(@PathVariable String id, @RequestBody(required = false) JsonNode body) {
+    JsonNode days = body == null ? null : body.get("extraDays");
+    if (days == null || !days.isIntegralNumber() || !days.canConvertToInt()
+        || days.intValue() < 1 || days.intValue() > 7) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "extraDays must be a JSON integer from 1 to 7");
+    }
+    return loanService.renew(LoanService.positiveId(id, "id"), days.intValue());
+  }
+
+  @GetMapping("/{id}/renewals")
+  public Map<String, List<LoanRenewal>> renewals(@PathVariable String id) {
+    return Map.of("history", loanService.getRenewals(LoanService.positiveId(id, "id")));
   }
 }
