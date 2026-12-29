@@ -1,6 +1,7 @@
 package com.booknest.controller;
 
 import com.booknest.dto.CreateLoanRequest;
+import com.booknest.dto.MemberLoanReportRow;
 import com.booknest.dto.RenewLoanResponse;
 import com.booknest.exception.ApiException;
 import com.booknest.model.Loan;
@@ -54,5 +55,24 @@ public class LoanController {
   @GetMapping("/{id}/renewals")
   public Map<String, List<LoanRenewal>> renewals(@PathVariable String id) {
     return Map.of("history", loanService.getRenewals(LoanService.positiveId(id, "id")));
+  }
+
+  @PostMapping("/{id}/return")
+  public Map<String, Loan> returnLoan(@PathVariable String id, @RequestBody(required = false) JsonNode body) {
+    if (body != null && !body.isObject()) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "Return payload must be a JSON object");
+    }
+    JsonNode condition = body == null ? null : body.get("condition");
+    String value = condition == null ? "GOOD" : condition.textValue();
+    if (!"GOOD".equals(value) && !"MINOR_DAMAGE".equals(value)) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "condition must be GOOD or MINOR_DAMAGE");
+    }
+    return Map.of("loan", loanService.returnLoan(LoanService.positiveId(id, "id"), "MINOR_DAMAGE".equals(value)));
+  }
+
+  @GetMapping("/report")
+  public Map<String, List<MemberLoanReportRow>> report(
+      @RequestParam(required = false) String from, @RequestParam(required = false) String to) {
+    return Map.of("rows", loanService.report(from, to));
   }
 }

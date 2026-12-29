@@ -1,6 +1,7 @@
 package com.booknest.service;
 
 import com.booknest.dto.CreateLoanRequest;
+import com.booknest.dto.MemberLoanReportRow;
 import com.booknest.dto.RenewLoanResponse;
 import com.booknest.exception.ApiException;
 import com.booknest.model.Book;
@@ -216,5 +217,38 @@ public class LoanService {
   private static int lateFine(Book book, long lateDays) {
     long dailyUnits = Math.min(3, lateDays) + 2 * Math.max(0, lateDays - 3);
     return (int) Math.min(dailyUnits * book.getDailyFine(), book.getPrice());
+  }
+
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public Loan returnLoan(long id, boolean minorDamage) {
+    Loan loan = lockMemberAndLoadLoan(id);
+    requireStatus(loan, LoanStatus.BORROWED);
+    LocalDate today = getToday();
+    long days = lateDays(loan.getDueDate(), today);
+    Member member = loan.getMember();
+    int pointsBefore = member.getPoints();
+    int pointsAfter = pointsBefore;
+    if (days >= 4) {
+      pointsAfter = Math.max(0, pointsBefore - 10);
+    } else if (days == 0 && !minorDamage) {
+      pointsAfter = Math.addExact(pointsBefore, 10);
+    }
+    member.setPoints(pointsAfter);
+    loan.setLateFine(lateFine(loan.getBook(), days));
+    loan.setDamageFee(minorDamage ? loan.getBook().getPrice() / 10 : 0);
+    loan.setPointsChange(pointsAfter - pointsBefore);
+    loan.setReturnCondition(minorDamage ? "MINOR_DAMAGE" : "GOOD");
+    loan.setReturnedDate(today);
+    loan.setStatus(LoanStatus.RETURNED);
+    return loan;
+  }
+
+  public List<MemberLoanReportRow> report(String rawFrom, String rawTo) {
+    LocalDate from = parseStrictDate(rawFrom, "from");
+    LocalDate to = parseStrictDate(rawTo, "to");
+    if (from.isAfter(to)) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "from must be on or before to");
+    }
+    return loanRepository.report(LoanStatus.RETURNED, from, to);
   }
 }
