@@ -3,7 +3,7 @@
 - **Mã đề:** 04
 - **Họ và tên:** Lê Phú Thịnh
 - **Lớp:** HCM-KS24-CNTT1
-- **Repository GitHub:** `HCM-KS24-CNTT1_AIDD_Hackathon01` (chưa cấu hình remote, chưa có URL xác thực)
+- **Link repository GitHub:** <https://github.com/ADV-k24-LePhuThinh/HCM-KS24-CNTT1_AIDD_Hackathon01>
 - **Hệ điều hành:** Windows
 - **Môi trường kiểm:** Java 17.0.18, Gradle Wrapper 8.10.2, MySQL 8.4.9, Node.js 24.22.3, npm 11.19.1, Chrome qua Playwright
 
