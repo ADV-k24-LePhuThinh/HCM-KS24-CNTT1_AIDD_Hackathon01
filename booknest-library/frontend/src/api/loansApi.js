@@ -1,37 +1,32 @@
-async function parseResponse(res) {
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+async function request(path, options) {
+  const response = await fetch(`/api${path}`, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || `Yêu cầu thất bại (${response.status})`);
   }
   return data;
 }
 
-export async function fetchHealth() {
-  return parseResponse(await fetch("/api/health"));
+function post(path, payload) {
+  return request(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
 }
 
-export async function fetchBooks() {
-  return parseResponse(await fetch("/api/books"));
+export const fetchHealth = () => request("/health");
+export const fetchBooks = () => request("/books");
+export const fetchMembers = () => request("/members");
+
+export function fetchLoans(filters, signal) {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ""));
+  return request(`/loans?${query}`, { signal });
 }
 
-export async function fetchMembers() {
-  return parseResponse(await fetch("/api/members"));
-}
-
-export async function fetchLoans({ status = "", keyword = "" } = {}) {
-  const params = new URLSearchParams();
-  if (status) params.set("status", status);
-  if (keyword) params.set("keyword", keyword);
-  const query = params.toString();
-  return parseResponse(await fetch(`/api/loans${query ? `?${query}` : ""}`));
-}
-
-export async function createLoan(payload) {
-  return parseResponse(
-    await fetch("/api/loans", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    })
-  );
-}
+export const createLoan = (payload) => post("/loans", payload);
+export const pickUpLoan = (id) => post(`/loans/${id}/pickup`);
+export const renewLoan = (id, extraDays) => post(`/loans/${id}/renew`, { extraDays });
+export const returnLoan = (id, condition) => post(`/loans/${id}/return`, { condition });
+export const fetchRenewals = (id) => request(`/loans/${id}/renewals`);
+export const fetchReport = (range) => request(`/loans/report?${new URLSearchParams(range)}`);
