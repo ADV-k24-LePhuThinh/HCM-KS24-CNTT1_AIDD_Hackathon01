@@ -7,16 +7,16 @@ export default function LoanActions({ loan, onChange }) {
   const [days, setDays] = useState("1");
   const [condition, setCondition] = useState("GOOD");
   const [history, setHistory] = useState(null);
-  const [feedback, setFeedback] = useState(null);
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function run(work) {
     setBusy(true);
-    setFeedback(null);
+    setError("");
     try {
       await work();
     } catch (issue) {
-      setFeedback({ error: true, text: issue.message });
+      setError(issue.message);
     } finally {
       setBusy(false);
     }
@@ -24,7 +24,6 @@ export default function LoanActions({ loan, onChange }) {
 
   function complete(text) {
     setAction("");
-    setFeedback({ text });
     onChange(text);
   }
 
@@ -78,7 +77,7 @@ export default function LoanActions({ loan, onChange }) {
           <button type="button" className="secondary" disabled={busy} onClick={() => setAction("")}>Đóng</button>
         </form>
       )}
-      {feedback?.error && <p className="banner err" role="alert">{feedback.text}</p>}
+      {error && <p className="banner err" role="alert">{error}</p>}
       {history !== null && (
         <div aria-label={`Lịch sử phiếu ${loan.id}`}>
           {history.length ? (
